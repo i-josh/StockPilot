@@ -115,7 +115,7 @@ void main() {
   });
 
   group('createProduct', () {
-    test('does not write to the cache', () async {
+    test('does not queue the product when it saves online', () async {
       const draft = ProductDraft(
         name: 'Milo Refill 400g',
         sku: 'DRY-005',
@@ -123,13 +123,14 @@ void main() {
         sellingPrice: 400000,
         lowStockThreshold: 10,
       );
-      when(() => remote.insertProduct(businessId, draft))
+      when(() => remote.insertProduct(any()))
           .thenAnswer((_) async => products.first);
 
       await repository.createProduct(businessId, draft);
 
-      verifyNever(() => local.replaceProducts(any(), any(), any()));
-      verifyNever(() => local.upsertProduct(any()));
+      verifyNever(
+        () => local.saveOffline(any(), isNew: any(named: 'isNew')),
+      );
     });
   });
 }

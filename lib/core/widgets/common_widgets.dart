@@ -195,7 +195,7 @@ class CachedDataBanner extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Showing saved data. Changes need a connection.$synced',
+              'Showing saved data.$synced',
               style: const TextStyle(
                 color: AppColors.warning,
                 fontWeight: FontWeight.w500,
@@ -226,7 +226,7 @@ class OfflineBanner extends StatelessWidget {
               Icon(Icons.wifi_off_rounded, color: Colors.white, size: 16),
               SizedBox(width: AppSpacing.sm),
               Text(
-                'You are offline. Saved products are read-only.',
+                'You are offline. Changes are saved on this device.',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 12,

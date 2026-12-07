@@ -18,6 +18,7 @@ import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/product.dart';
 import '../providers/product_providers.dart';
+import '../widgets/product_widgets.dart';
 
 /// Loads the product (when editing) before showing the form.
 class ProductFormScreen extends ConsumerWidget {
@@ -202,6 +203,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   @override
   Widget build(BuildContext context) {
+    final syncError = _isEditing
+        ? ref.watch(cachedProductProvider(widget.product!.id)).value?.syncError
+        : null;
     final categories = ref.watch(categoriesProvider).value?.data ?? const [];
     final suppliers = ref.watch(suppliersProvider).value ?? const [];
     final moneyFormatter = [
@@ -216,6 +220,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           children: [
+            if (syncError != null)
+              Text(
+                '$syncError Review and save again.',
+                style: const TextStyle(color: AppColors.danger),
+              ),
             _ImagePickerField(
               image: _image,
               existingUrl: widget.product?.imageUrl,

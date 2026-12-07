@@ -10,7 +10,10 @@ import 'package:stockpilot/features/products/presentation/widgets/product_widget
 import '../helpers/fixtures.dart';
 
 Widget _wrap(Widget child) => ProviderScope(
-  overrides: [currencyCodeProvider.overrideWithValue('NGN')],
+  overrides: [
+    currencyCodeProvider.overrideWithValue('NGN'),
+    syncStatusProvider.overrideWith((ref, id) => Stream.value(SyncStatus.none)),
+  ],
   child: MaterialApp(
     theme: AppTheme.light,
     home: Scaffold(body: Center(child: child)),

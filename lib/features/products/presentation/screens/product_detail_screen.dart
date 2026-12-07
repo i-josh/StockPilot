@@ -55,24 +55,24 @@ class ProductDetailScreen extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(productId));
     final result = detail.value;
     final product = result?.data;
-    final canEdit = product != null && !result!.isFromCache;
+    final canArchive = product != null && !result!.isFromCache;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Product details'),
         actions: [
-          if (canEdit) ...[
+          if (product != null)
             IconButton(
               tooltip: 'Edit',
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => context.push(Routes.productEdit(productId)),
             ),
+          if (canArchive)
             IconButton(
               tooltip: 'Archive',
               icon: const Icon(Icons.archive_outlined),
               onPressed: () => _archive(context, ref, product),
             ),
-          ],
         ],
       ),
       body: AsyncValueView(

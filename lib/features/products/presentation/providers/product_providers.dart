@@ -36,6 +36,18 @@ final supplierProductsProvider = FutureProvider.autoDispose
           .getProductsBySupplier(supplierId),
     );
 
+/// True while saved changes are being sent to the server.
+class SyncingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final isSyncingProvider = NotifierProvider<SyncingNotifier, bool>(
+  SyncingNotifier.new,
+);
+
 class ProductsController {
   ProductsController(this._ref);
 

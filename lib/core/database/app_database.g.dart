@@ -69,6 +69,45 @@ class $CachedProductsTable extends CachedProducts
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isNewMeta = const VerificationMeta('isNew');
+  @override
+  late final GeneratedColumn<bool> isNew = GeneratedColumn<bool>(
+    'is_new',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_new" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _syncErrorMeta = const VerificationMeta(
+    'syncError',
+  );
+  @override
+  late final GeneratedColumn<String> syncError = GeneratedColumn<String>(
+    'sync_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -77,6 +116,9 @@ class $CachedProductsTable extends CachedProducts
     sku,
     payload,
     cachedAt,
+    pendingSync,
+    isNew,
+    syncError,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -135,6 +177,27 @@ class $CachedProductsTable extends CachedProducts
     } else if (isInserting) {
       context.missing(_cachedAtMeta);
     }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_new')) {
+      context.handle(
+        _isNewMeta,
+        isNew.isAcceptableOrUnknown(data['is_new']!, _isNewMeta),
+      );
+    }
+    if (data.containsKey('sync_error')) {
+      context.handle(
+        _syncErrorMeta,
+        syncError.isAcceptableOrUnknown(data['sync_error']!, _syncErrorMeta),
+      );
+    }
     return context;
   }
 
@@ -168,6 +231,18 @@ class $CachedProductsTable extends CachedProducts
         DriftSqlType.dateTime,
         data['${effectivePrefix}cached_at'],
       )!,
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      isNew: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_new'],
+      )!,
+      syncError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_error'],
+      ),
     );
   }
 
@@ -184,6 +259,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   final String sku;
   final String payload;
   final DateTime cachedAt;
+  final bool pendingSync;
+  final bool isNew;
+  final String? syncError;
   const CachedProduct({
     required this.id,
     required this.businessId,
@@ -191,6 +269,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     required this.sku,
     required this.payload,
     required this.cachedAt,
+    required this.pendingSync,
+    required this.isNew,
+    this.syncError,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -201,6 +282,11 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     map['sku'] = Variable<String>(sku);
     map['payload'] = Variable<String>(payload);
     map['cached_at'] = Variable<DateTime>(cachedAt);
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    map['is_new'] = Variable<bool>(isNew);
+    if (!nullToAbsent || syncError != null) {
+      map['sync_error'] = Variable<String>(syncError);
+    }
     return map;
   }
 
@@ -212,6 +298,11 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
       sku: Value(sku),
       payload: Value(payload),
       cachedAt: Value(cachedAt),
+      pendingSync: Value(pendingSync),
+      isNew: Value(isNew),
+      syncError: syncError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncError),
     );
   }
 
@@ -227,6 +318,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
       sku: serializer.fromJson<String>(json['sku']),
       payload: serializer.fromJson<String>(json['payload']),
       cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      isNew: serializer.fromJson<bool>(json['isNew']),
+      syncError: serializer.fromJson<String?>(json['syncError']),
     );
   }
   @override
@@ -239,6 +333,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
       'sku': serializer.toJson<String>(sku),
       'payload': serializer.toJson<String>(payload),
       'cachedAt': serializer.toJson<DateTime>(cachedAt),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'isNew': serializer.toJson<bool>(isNew),
+      'syncError': serializer.toJson<String?>(syncError),
     };
   }
 
@@ -249,6 +346,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     String? sku,
     String? payload,
     DateTime? cachedAt,
+    bool? pendingSync,
+    bool? isNew,
+    Value<String?> syncError = const Value.absent(),
   }) => CachedProduct(
     id: id ?? this.id,
     businessId: businessId ?? this.businessId,
@@ -256,6 +356,9 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     sku: sku ?? this.sku,
     payload: payload ?? this.payload,
     cachedAt: cachedAt ?? this.cachedAt,
+    pendingSync: pendingSync ?? this.pendingSync,
+    isNew: isNew ?? this.isNew,
+    syncError: syncError.present ? syncError.value : this.syncError,
   );
   CachedProduct copyWithCompanion(CachedProductsCompanion data) {
     return CachedProduct(
@@ -267,6 +370,11 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
       sku: data.sku.present ? data.sku.value : this.sku,
       payload: data.payload.present ? data.payload.value : this.payload,
       cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      isNew: data.isNew.present ? data.isNew.value : this.isNew,
+      syncError: data.syncError.present ? data.syncError.value : this.syncError,
     );
   }
 
@@ -278,13 +386,26 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
           ..write('name: $name, ')
           ..write('sku: $sku, ')
           ..write('payload: $payload, ')
-          ..write('cachedAt: $cachedAt')
+          ..write('cachedAt: $cachedAt, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('isNew: $isNew, ')
+          ..write('syncError: $syncError')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, businessId, name, sku, payload, cachedAt);
+  int get hashCode => Object.hash(
+    id,
+    businessId,
+    name,
+    sku,
+    payload,
+    cachedAt,
+    pendingSync,
+    isNew,
+    syncError,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -294,7 +415,10 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
           other.name == this.name &&
           other.sku == this.sku &&
           other.payload == this.payload &&
-          other.cachedAt == this.cachedAt);
+          other.cachedAt == this.cachedAt &&
+          other.pendingSync == this.pendingSync &&
+          other.isNew == this.isNew &&
+          other.syncError == this.syncError);
 }
 
 class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
@@ -304,6 +428,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   final Value<String> sku;
   final Value<String> payload;
   final Value<DateTime> cachedAt;
+  final Value<bool> pendingSync;
+  final Value<bool> isNew;
+  final Value<String?> syncError;
   final Value<int> rowid;
   const CachedProductsCompanion({
     this.id = const Value.absent(),
@@ -312,6 +439,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     this.sku = const Value.absent(),
     this.payload = const Value.absent(),
     this.cachedAt = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.isNew = const Value.absent(),
+    this.syncError = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CachedProductsCompanion.insert({
@@ -321,6 +451,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     required String sku,
     required String payload,
     required DateTime cachedAt,
+    this.pendingSync = const Value.absent(),
+    this.isNew = const Value.absent(),
+    this.syncError = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        businessId = Value(businessId),
@@ -335,6 +468,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     Expression<String>? sku,
     Expression<String>? payload,
     Expression<DateTime>? cachedAt,
+    Expression<bool>? pendingSync,
+    Expression<bool>? isNew,
+    Expression<String>? syncError,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -344,6 +480,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
       if (sku != null) 'sku': sku,
       if (payload != null) 'payload': payload,
       if (cachedAt != null) 'cached_at': cachedAt,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (isNew != null) 'is_new': isNew,
+      if (syncError != null) 'sync_error': syncError,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -355,6 +494,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     Value<String>? sku,
     Value<String>? payload,
     Value<DateTime>? cachedAt,
+    Value<bool>? pendingSync,
+    Value<bool>? isNew,
+    Value<String?>? syncError,
     Value<int>? rowid,
   }) {
     return CachedProductsCompanion(
@@ -364,6 +506,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
       sku: sku ?? this.sku,
       payload: payload ?? this.payload,
       cachedAt: cachedAt ?? this.cachedAt,
+      pendingSync: pendingSync ?? this.pendingSync,
+      isNew: isNew ?? this.isNew,
+      syncError: syncError ?? this.syncError,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -389,6 +534,15 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     if (cachedAt.present) {
       map['cached_at'] = Variable<DateTime>(cachedAt.value);
     }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (isNew.present) {
+      map['is_new'] = Variable<bool>(isNew.value);
+    }
+    if (syncError.present) {
+      map['sync_error'] = Variable<String>(syncError.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -404,6 +558,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
           ..write('sku: $sku, ')
           ..write('payload: $payload, ')
           ..write('cachedAt: $cachedAt, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('isNew: $isNew, ')
+          ..write('syncError: $syncError, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1079,6 +1236,9 @@ typedef $$CachedProductsTableCreateCompanionBuilder =
       required String sku,
       required String payload,
       required DateTime cachedAt,
+      Value<bool> pendingSync,
+      Value<bool> isNew,
+      Value<String?> syncError,
       Value<int> rowid,
     });
 typedef $$CachedProductsTableUpdateCompanionBuilder =
@@ -1089,6 +1249,9 @@ typedef $$CachedProductsTableUpdateCompanionBuilder =
       Value<String> sku,
       Value<String> payload,
       Value<DateTime> cachedAt,
+      Value<bool> pendingSync,
+      Value<bool> isNew,
+      Value<String?> syncError,
       Value<int> rowid,
     });
 
@@ -1128,6 +1291,21 @@ class $$CachedProductsTableFilterComposer
 
   ColumnFilters<DateTime> get cachedAt => $composableBuilder(
     column: $table.cachedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isNew => $composableBuilder(
+    column: $table.isNew,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncError => $composableBuilder(
+    column: $table.syncError,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1170,6 +1348,21 @@ class $$CachedProductsTableOrderingComposer
     column: $table.cachedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isNew => $composableBuilder(
+    column: $table.isNew,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncError => $composableBuilder(
+    column: $table.syncError,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CachedProductsTableAnnotationComposer
@@ -1200,6 +1393,17 @@ class $$CachedProductsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get cachedAt =>
       $composableBuilder(column: $table.cachedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isNew =>
+      $composableBuilder(column: $table.isNew, builder: (column) => column);
+
+  GeneratedColumn<String> get syncError =>
+      $composableBuilder(column: $table.syncError, builder: (column) => column);
 }
 
 class $$CachedProductsTableTableManager
@@ -1241,6 +1445,9 @@ class $$CachedProductsTableTableManager
                 Value<String> sku = const Value.absent(),
                 Value<String> payload = const Value.absent(),
                 Value<DateTime> cachedAt = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<bool> isNew = const Value.absent(),
+                Value<String?> syncError = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedProductsCompanion(
                 id: id,
@@ -1249,6 +1456,9 @@ class $$CachedProductsTableTableManager
                 sku: sku,
                 payload: payload,
                 cachedAt: cachedAt,
+                pendingSync: pendingSync,
+                isNew: isNew,
+                syncError: syncError,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1259,6 +1469,9 @@ class $$CachedProductsTableTableManager
                 required String sku,
                 required String payload,
                 required DateTime cachedAt,
+                Value<bool> pendingSync = const Value.absent(),
+                Value<bool> isNew = const Value.absent(),
+                Value<String?> syncError = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedProductsCompanion.insert(
                 id: id,
@@ -1267,6 +1480,9 @@ class $$CachedProductsTableTableManager
                 sku: sku,
                 payload: payload,
                 cachedAt: cachedAt,
+                pendingSync: pendingSync,
+                isNew: isNew,
+                syncError: syncError,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -3,11 +3,69 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/providers.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../authentication/presentation/providers/session_providers.dart';
 import '../../domain/entities/product.dart';
+import '../providers/product_providers.dart';
+
+final cachedProductProvider = StreamProvider.autoDispose
+    .family<CachedProduct?, String>((ref, id) {
+      final db = ref.watch(appDatabaseProvider);
+      return (db.select(
+        db.cachedProducts,
+      )..where((t) => t.id.equals(id))).watchSingleOrNull();
+    });
+
+enum SyncStatus { none, pending, synced, failed }
+
+/// Remembers products that were pending, so they show as synced afterwards.
+final syncStatusProvider = StreamProvider.family<SyncStatus, String>((
+  ref,
+  id,
+) async* {
+  final db = ref.watch(appDatabaseProvider);
+  final query = db.select(db.cachedProducts)..where((t) => t.id.equals(id));
+  var wasPending = false;
+  await for (final row in query.watchSingleOrNull()) {
+    if (row == null || !row.pendingSync) {
+      yield wasPending ? SyncStatus.synced : SyncStatus.none;
+    } else {
+      wasPending = true;
+      yield row.syncError == null ? SyncStatus.pending : SyncStatus.failed;
+    }
+  }
+});
+
+class SyncBadge extends ConsumerWidget {
+  const SyncBadge({required this.productId, super.key});
+
+  final String productId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncStatusProvider(productId)).value;
+    final syncing = ref.watch(isSyncingProvider);
+    return switch (status) {
+      SyncStatus.pending => StatusBadge(
+        label: syncing ? 'Syncing...' : 'Pending sync',
+        tone: BadgeTone.info,
+      ),
+      SyncStatus.synced => const StatusBadge(
+        label: 'Synced',
+        tone: BadgeTone.success,
+      ),
+      SyncStatus.failed => const StatusBadge(
+        label: 'Sync failed',
+        tone: BadgeTone.danger,
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
 
 extension StockLevelStyle on StockLevel {
   Color get color => switch (this) {
@@ -131,6 +189,7 @@ class ProductCard extends ConsumerWidget {
                   runSpacing: 4,
                   children: [
                     StatusBadge(label: product.categoryName ?? 'Uncategorised'),
+                    SyncBadge(productId: product.id),
                     if (product.status == ProductStatus.inactive)
                       const StatusBadge(
                         label: 'Inactive',

@@ -22,6 +22,12 @@ abstract interface class ProductLocalDataSource {
   Future<Product?> readProduct(String id);
 
   Future<DateTime?> lastSyncedAt(String businessId);
+
+  Future<void> saveOffline(Product product, {required bool isNew});
+
+  Future<List<CachedProduct>> readPending(String businessId);
+
+  Future<void> markFailed(String id, String error);
 }
 
 class DriftProductLocalDataSource implements ProductLocalDataSource {
@@ -36,13 +42,16 @@ class DriftProductLocalDataSource implements ProductLocalDataSource {
     DateTime syncedAt,
   ) {
     return _database.transaction(() async {
-      await (_database.delete(
-        _database.cachedProducts,
-      )..where((t) => t.businessId.equals(businessId))).go();
+      await (_database.delete(_database.cachedProducts)..where(
+            (t) =>
+                t.businessId.equals(businessId) & t.pendingSync.equals(false),
+          ))
+          .go();
       await _database.batch((batch) {
         batch.insertAll(
           _database.cachedProducts,
           products.map((product) => _toCompanion(product, syncedAt)),
+          mode: InsertMode.insertOrIgnore,
         );
       });
       await _database
@@ -92,6 +101,29 @@ class DriftProductLocalDataSource implements ProductLocalDataSource {
     return row?.lastSyncedAt;
   }
 
+  @override
+  Future<void> saveOffline(Product product, {required bool isNew}) => _database
+      .into(_database.cachedProducts)
+      .insertOnConflictUpdate(
+        _toCompanion(
+          product,
+          DateTime.now(),
+        ).copyWith(pendingSync: const Value(true), isNew: Value(isNew)),
+      );
+
+  @override
+  Future<List<CachedProduct>> readPending(String businessId) =>
+      (_database.select(_database.cachedProducts)..where(
+            (t) => t.businessId.equals(businessId) & t.pendingSync.equals(true),
+          ))
+          .get();
+
+  @override
+  Future<void> markFailed(String id, String error) =>
+      (_database.update(_database.cachedProducts)
+            ..where((t) => t.id.equals(id)))
+          .write(CachedProductsCompanion(syncError: Value(error)));
+
   CachedProductsCompanion _toCompanion(Product product, DateTime cachedAt) =>
       CachedProductsCompanion.insert(
         id: product.id,
@@ -100,6 +132,9 @@ class DriftProductLocalDataSource implements ProductLocalDataSource {
         sku: product.sku,
         payload: jsonEncode(product.toJson()),
         cachedAt: cachedAt,
+        pendingSync: const Value(false),
+        isNew: const Value(false),
+        syncError: const Value(null),
       );
 
   Product _fromRow(CachedProduct row) =>

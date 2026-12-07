@@ -12,6 +12,9 @@ class CachedProducts extends Table {
   TextColumn get sku => text()();
   TextColumn get payload => text()();
   DateTimeColumn get cachedAt => dateTime()();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  BoolColumn get isNew => boolean().withDefault(const Constant(false))();
+  TextColumn get syncError => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -43,7 +46,16 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'stockpilot'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      await m.addColumn(cachedProducts, cachedProducts.pendingSync);
+      await m.addColumn(cachedProducts, cachedProducts.isNew);
+      await m.addColumn(cachedProducts, cachedProducts.syncError);
+    },
+  );
 
   Future<void> clearAll() => transaction(() async {
     await delete(cachedProducts).go();

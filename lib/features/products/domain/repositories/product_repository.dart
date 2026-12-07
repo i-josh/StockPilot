@@ -24,4 +24,7 @@ abstract interface class ProductRepository {
   });
 
   Future<void> archiveProduct(String id);
+
+  /// Sends changes that were saved on this device while offline.
+  Future<void> syncPending(String businessId);
 }

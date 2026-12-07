@@ -13,9 +13,9 @@ abstract interface class ProductRemoteDataSource {
 
   Future<List<Product>> fetchProductsBySupplier(String supplierId);
 
-  Future<Product> insertProduct(String businessId, ProductDraft draft);
+  Future<Product> insertProduct(Product product);
 
-  Future<Product> updateProduct(String id, ProductDraft draft);
+  Future<Product> updateProduct(Product product);
 
   Future<void> setImagePath(String id, String path);
 
@@ -73,13 +73,14 @@ class SupabaseProductRemoteDataSource implements ProductRemoteDataSource {
   }
 
   @override
-  Future<Product> insertProduct(String businessId, ProductDraft draft) async {
+  Future<Product> insertProduct(Product product) async {
     final row = await _client
         .from('products')
         .insert({
-          ..._toRow(draft),
-          'business_id': businessId,
-          'stock_quantity': draft.openingStock,
+          ..._toRow(product),
+          'id': product.id,
+          'business_id': product.businessId,
+          'stock_quantity': product.stockQuantity,
         })
         .select(_select)
         .single();
@@ -87,11 +88,11 @@ class SupabaseProductRemoteDataSource implements ProductRemoteDataSource {
   }
 
   @override
-  Future<Product> updateProduct(String id, ProductDraft draft) async {
+  Future<Product> updateProduct(Product product) async {
     final row = await _client
         .from('products')
-        .update(_toRow(draft))
-        .eq('id', id)
+        .update(_toRow(product))
+        .eq('id', product.id)
         .select(_select)
         .single();
     return Product.fromJson(row);
@@ -123,18 +124,18 @@ class SupabaseProductRemoteDataSource implements ProductRemoteDataSource {
     return path;
   }
 
-  Map<String, dynamic> _toRow(ProductDraft draft) => {
-    'name': draft.name.trim(),
-    'sku': draft.sku.trim(),
-    'barcode': draft.barcode,
-    'description': draft.description,
-    'category_id': draft.categoryId,
-    'supplier_id': draft.supplierId,
-    'unit': draft.unit,
-    'cost_price': Money.toDecimalString(draft.costPrice),
-    'selling_price': Money.toDecimalString(draft.sellingPrice),
-    'low_stock_threshold': draft.lowStockThreshold,
-    'status': draft.status.name,
+  Map<String, dynamic> _toRow(Product product) => {
+    'name': product.name.trim(),
+    'sku': product.sku.trim(),
+    'barcode': product.barcode,
+    'description': product.description,
+    'category_id': product.categoryId,
+    'supplier_id': product.supplierId,
+    'unit': product.unit,
+    'cost_price': Money.toDecimalString(product.costPrice),
+    'selling_price': Money.toDecimalString(product.sellingPrice),
+    'low_stock_threshold': product.lowStockThreshold,
+    'status': product.status.name,
   };
 
   Future<List<Product>> _withImageUrls(List<Product> products) async {
