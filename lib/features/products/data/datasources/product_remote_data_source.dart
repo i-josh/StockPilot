@@ -15,6 +15,9 @@ abstract interface class ProductRemoteDataSource {
 
   Future<Product> insertProduct(Product product);
 
+  /// Inserts several products in one request. If one is rejected, none are saved.
+  Future<List<Product>> insertProducts(List<Product> products);
+
   Future<Product> updateProduct(Product product);
 
   Future<void> setImagePath(String id, String path);
@@ -85,6 +88,23 @@ class SupabaseProductRemoteDataSource implements ProductRemoteDataSource {
         .select(_select)
         .single();
     return Product.fromJson(row);
+  }
+
+  @override
+  Future<List<Product>> insertProducts(List<Product> products) async {
+    final rows = await _client
+        .from('products')
+        .insert([
+          for (final product in products)
+            {
+              ..._toRow(product),
+              'id': product.id,
+              'business_id': product.businessId,
+              'stock_quantity': product.stockQuantity,
+            },
+        ])
+        .select(_select);
+    return rows.map(Product.fromJson).toList();
   }
 
   @override
